@@ -118,6 +118,27 @@ fn parse_reads_the_module_record_when_it_was_asked_to() {
 }
 
 #[test]
+fn parse_reads_source_phase_imports_and_reexports() {
+  let source = r#"import source wasm from "./module.wasm"; export { wasm };"#;
+  let (code, answer) = parse(source, r#"{"ast":false,"source_type":"module","module_record":true}"#);
+
+  assert_eq!(code, OxcErrorCode::None);
+  let payload: serde_json::Value = serde_json::from_str(&answer).unwrap();
+  assert_eq!(payload["errors"], serde_json::json!([]));
+  let record = &payload["module_record"];
+  let import_name = &record["static_imports"][0]["entries"][0]["import_name"];
+  let export_name = &record["static_exports"][0]["entries"][0]["import_name"];
+
+  for name in [import_name, export_name] {
+    assert_eq!(name["kind"], "source");
+    assert!(name.get("name").is_none());
+    let start = name["start"].as_u64().unwrap() as usize;
+    let end = name["end"].as_u64().unwrap() as usize;
+    assert_eq!(&source[start..end], "wasm");
+  }
+}
+
+#[test]
 fn parse_reads_the_symbols_when_it_was_asked_to() {
   let (code, answer) = parse("let a = 1; foo(a)", r#"{"ast":false,"symbols":true}"#);
 
