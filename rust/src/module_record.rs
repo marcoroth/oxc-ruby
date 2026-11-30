@@ -221,6 +221,12 @@ impl From<&ImportImportName<'_>> for Name {
         start: Some(span.start),
         end: Some(span.end),
       },
+      ImportImportName::Source(span) => Self {
+        kind: "source",
+        name: None,
+        start: Some(span.start),
+        end: Some(span.end),
+      },
     }
   }
 }
@@ -232,6 +238,12 @@ impl From<&ExportImportName<'_>> for Name {
       ExportImportName::All => Self::bare("all"),
       ExportImportName::AllButDefault => Self::bare("all_but_default"),
       ExportImportName::Null => Self::bare("none"),
+      ExportImportName::Source(span) => Self {
+        kind: "source",
+        name: None,
+        start: Some(span.start),
+        end: Some(span.end),
+      },
     }
   }
 }
