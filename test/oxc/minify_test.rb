@@ -4,32 +4,38 @@ require "test_helper"
 
 module Oxc
   class MinifyTest < Minitest::Spec
-    FUNCTION = 'function greet(longName) { return "hi " + longName }; foo(greet)'
+    FUNCTION = 'function greet(longName) { return "hi " + longName }; foo(greet, greet)'
 
     test "compresses what it was given" do
       assert_equal "console.log(1);", Oxc.minify("const x = 1; console.log(x)").code
     end
 
+    test "inlines a function used once" do
+      source = 'function greet(longName) { return "hi " + longName }; foo(greet)'
+
+      assert_equal "foo(function(e){return`hi `+e});", Oxc.minify(source).code
+    end
+
     test "mangles the names nothing outside can see" do
-      assert_equal "function e(e){return`hi `+e}foo(e);", Oxc.minify(FUNCTION).code
+      assert_equal "function e(e){return`hi `+e}foo(e,e);", Oxc.minify(FUNCTION).code
     end
 
     test "leaves every name as written when it was not asked to mangle" do
       code = Oxc.minify(FUNCTION, mangle: false).code
 
-      assert_equal "function greet(longName){return`hi `+longName}foo(greet);", code
+      assert_equal "function greet(longName){return`hi `+longName}foo(greet,greet);", code
     end
 
     test "leaves the top level alone when told to" do
       code = Oxc.minify(FUNCTION, mangle: { top_level: false }).code
 
-      assert_equal "function greet(e){return`hi `+e}foo(greet);", code
+      assert_equal "function greet(e){return`hi `+e}foo(greet,greet);", code
     end
 
     test "keeps a name it was told to reserve" do
       code = Oxc.minify(FUNCTION, mangle: { reserved: ["longName"] }).code
 
-      assert_equal "function e(longName){return`hi `+longName}foo(e);", code
+      assert_equal "function e(longName){return`hi `+longName}foo(e,e);", code
     end
 
     test "compresses nothing when it was not asked to" do
