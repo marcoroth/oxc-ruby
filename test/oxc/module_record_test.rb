@@ -15,6 +15,15 @@ module Oxc
       assert_nil Oxc.parse(SOURCE, source_type: "module").module_record
     end
 
+    test "reads an empty record without building an AST" do
+      parsed = Oxc.parse("foo()", source_type: "script", module_record: true, ast: false)
+
+      assert_nil parsed.program
+      refute parsed.module_record["has_module_syntax"]
+      assert_empty parsed.module_record["static_imports"]
+      assert_empty parsed.module_record["static_exports"]
+    end
+
     test "knows the file has module syntax" do
       assert record["has_module_syntax"]
       refute record("foo()")["has_module_syntax"]
