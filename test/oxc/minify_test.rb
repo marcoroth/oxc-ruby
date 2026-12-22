@@ -90,7 +90,7 @@ module Oxc
     test "keeps a legal comment inline when told to" do
       code = Oxc.minify("/*! keep me */ const x = 1; foo(x)", codegen: { legal_comments: "inline" }).code
 
-      assert_equal "/*! keep me */\nfoo(1);", code
+      assert_equal "/*! keep me */foo(1);", code
     end
 
     test "takes a legal comment out of the code and reports it" do

@@ -22,6 +22,7 @@ pub fn parse_source(source: &str, options: &ParseOptions) -> Result<ParsePayload
     .with_options(OxcParseOptions {
       preserve_parens: options.preserve_parens,
       enable_ident_hashes: options.semantic_errors || options.symbols,
+      build_module_record: options.module_record,
       ..OxcParseOptions::default()
     })
     .parse();
@@ -29,7 +30,7 @@ pub fn parse_source(source: &str, options: &ParseOptions) -> Result<ParsePayload
   let program = parsed.program;
   let mut diagnostics = parsed.diagnostics;
 
-  let module_record = options.module_record.then(|| ModuleRecord::from(&parsed.module_record));
+  let module_record = parsed.module_record.as_ref().map(ModuleRecord::from);
   let symbols = options.symbols.then(|| symbols::read(&program));
 
   if options.semantic_errors {
