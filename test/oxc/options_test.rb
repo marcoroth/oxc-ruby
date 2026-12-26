@@ -116,7 +116,7 @@ module Oxc
     end
 
     test "prints what it read" do
-      assert_equal "#<Oxc::Options {sourcemap: true}>", Options.new({ sourcemap: true }).inspect
+      assert_equal "#<Oxc::Options #{{ sourcemap: true }.inspect}>", Options.new({ sourcemap: true }).inspect
     end
   end
 end

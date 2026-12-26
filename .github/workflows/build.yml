@@ -32,9 +32,6 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
-      - name: Run Test
-        run: bundle exec rake test
-
       - name: Run RuboCop
         run: bundle exec rubocop
 
@@ -81,6 +78,9 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
+          - "3.3"
+          - "3.4"
+          - "4.0"
           - "4.1"
 
     steps:
