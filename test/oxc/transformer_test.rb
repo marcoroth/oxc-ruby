@@ -51,7 +51,7 @@ module Oxc
     end
 
     test "prints what it was built with" do
-      assert_equal %(#<Oxc::Transformer {target: "es2015"}>), Transformer.new(target: "es2015").inspect
+      assert_equal "#<Oxc::Transformer #{{ target: "es2015" }.inspect}>", Transformer.new(target: "es2015").inspect
     end
 
     test "refuses an option it does not read, when it is called" do

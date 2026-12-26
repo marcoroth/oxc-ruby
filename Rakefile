@@ -5,7 +5,6 @@ require "rake/testtask"
 
 begin
   require "rake/extensiontask"
-  require "rb_sys"
 
   PLATFORMS = [
     "aarch64-linux-gnu",
@@ -18,16 +17,18 @@ begin
     "x86_64-linux-musl"
   ].freeze
 
-  RB_SYS_PLATFORM_MAP = {
-    "aarch64-linux-gnu" => "aarch64-linux",
+  CROSS_TOOLCHAINS = {
+    "aarch64-linux-gnu" => "aarch64-linux-gnu",
     "aarch64-linux-musl" => "aarch64-linux-musl",
-    "arm-linux-gnu" => "arm-linux",
-    "arm-linux-musl" => "arm-linux-musl",
-    "arm64-darwin" => "arm64-darwin",
-    "x86_64-darwin" => "x86_64-darwin",
-    "x86_64-linux-gnu" => "x86_64-linux",
+    "arm-linux-gnu" => "arm-linux-gnueabihf",
+    "arm-linux-musl" => "arm-linux-musleabihf",
+    "arm64-darwin" => "aarch64-apple-darwin",
+    "x86_64-darwin" => "x86_64-apple-darwin",
+    "x86_64-linux-gnu" => "x86_64-linux-gnu",
     "x86_64-linux-musl" => "x86_64-linux-musl",
   }.freeze
+
+  RCD_NATIVE_RUBY = "4.1.0"
 
   RUST_TARGETS = {
     "aarch64-linux-gnu" => "aarch64-unknown-linux-gnu",
@@ -65,8 +66,6 @@ begin
     task "prepare" do
       require "rake_compiler_dock"
 
-      sh "bundle config set cache_all true"
-
       gemspec_path = File.expand_path("./oxc.gemspec", __dir__)
       spec = eval(File.read(gemspec_path), binding, gemspec_path) # rubocop:disable Security/Eval
 
@@ -81,25 +80,27 @@ begin
 
       desc "Build the native gem for #{platform}"
       task platform => "prepare" do
-        rb_sys_platform = RB_SYS_PLATFORM_MAP.fetch(platform)
         rust_target = RUST_TARGETS.fetch(platform)
+        toolchain = CROSS_TOOLCHAINS.fetch(platform)
+        compiler = platform.end_with?("darwin") ? "#{toolchain}-clang" : "#{toolchain}-gcc"
+        target_env = rust_target.tr("-", "_")
 
-        linker_env = case rust_target
-                     when /aarch64.*linux.*gnu/ then "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
-                     when /aarch64.*linux.*musl/ then "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-musl-gcc"
-                     when /armv7.*gnueabihf/ then "CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc"
-                     when /armv7.*musleabihf/ then "CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER=arm-linux-musleabihf-gcc"
-                     else ""
-                     end
+        cargo_env = [
+          "CARGO_TARGET_#{target_env.upcase}_LINKER=#{compiler}",
+          "CC_#{target_env}=#{compiler}",
+          "AR_#{target_env}=#{toolchain}-ar"
+        ].join(" ")
 
         RakeCompilerDock.sh(
-          "rustup target add #{rust_target} 2>/dev/null; " \
-          "export #{linker_env}; " \
+          "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | " \
+          "sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable --target #{rust_target} && " \
+          ". \"$HOME/.cargo/env\" && " \
+          "export #{cargo_env} && " \
           "cd rust && cargo build --release --locked --target #{rust_target} && cd .. && " \
           "export RCD_PLATFORM=#{platform} && " \
-          "bundle --local && rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
+          "rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
           platform: platform,
-          image: "rbsys/#{rb_sys_platform}:#{RbSys::VERSION}"
+          ruby: RCD_NATIVE_RUBY
         )
       end
     end
