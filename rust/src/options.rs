@@ -643,6 +643,7 @@ impl DecoratorOptions {
       legacy: self.legacy.unwrap_or(default.legacy),
       emit_decorator_metadata: self.emit_decorator_metadata.unwrap_or(default.emit_decorator_metadata),
       strict_null_checks: self.strict_null_checks.unwrap_or(default.strict_null_checks),
+      ..default
     }
   }
 }
