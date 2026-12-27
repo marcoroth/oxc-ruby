@@ -32,9 +32,6 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
-      - name: Run Test
-        run: bundle exec rake test
-
       - name: Run RuboCop
         run: bundle exec rubocop
 
@@ -72,3 +69,35 @@ jobs:
         with:
           manifest-path: rust/Cargo.toml
           command: check licenses
+
+  ruby:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - "3.3"
+          - "3.4"
+          - "4.0"
+          - "4.1"
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Run Test
+        run: bundle exec rake test

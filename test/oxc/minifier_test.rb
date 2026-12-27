@@ -44,7 +44,7 @@ module Oxc
     end
 
     test "prints what it was built with" do
-      assert_equal "#<Oxc::Minifier {sourcemap: true}>", Minifier.new(sourcemap: true).inspect
+      assert_equal "#<Oxc::Minifier #{{ sourcemap: true }.inspect}>", Minifier.new(sourcemap: true).inspect
     end
 
     test "refuses an option it does not read, when it is called" do

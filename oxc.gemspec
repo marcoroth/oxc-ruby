@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description = "Ruby bindings for Oxc, the JavaScript Oxidation Compiler. A collection of high-performance tools for JavaScript and TypeScript written in Rust."
   spec.homepage = "https://github.com/marcoroth/oxc-ruby"
   spec.licenses = ["MIT", "Apache-2.0"]
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.3.0"
   spec.require_paths = ["lib"]
 
   spec.metadata["homepage_uri"] = spec.homepage
