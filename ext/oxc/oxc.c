@@ -67,6 +67,16 @@ static VALUE unwrap(struct OxcResult result) {
   return value;
 }
 
+/*
+ * Returns a frozen copy-on-write view of the string, so that nobody can change its bytes while native
+ * code reads them without the GVL.
+ */
+static VALUE frozen_input(VALUE value) {
+  StringValue(value);
+
+  return rb_str_new_frozen(value);
+}
+
 static void *without_gvl(void *data) {
   struct call_arguments *arguments = (struct call_arguments *) data;
 
@@ -78,11 +88,17 @@ static void *without_gvl(void *data) {
 static VALUE call(oxc_function function, VALUE source, VALUE options) {
   struct call_arguments arguments;
 
+  source = frozen_input(source);
+  options = frozen_input(options);
+
   arguments.function = function;
   arguments.source = StringValueCStr(source);
   arguments.options = StringValueCStr(options);
 
   rb_thread_call_without_gvl(without_gvl, &arguments, NULL, NULL);
+
+  RB_GC_GUARD(source);
+  RB_GC_GUARD(options);
 
   return unwrap(arguments.result);
 }
